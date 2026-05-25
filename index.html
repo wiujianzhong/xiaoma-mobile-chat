@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>小马同学手机聊天</title>
+    <style>
+      :root {
+        --bg: #f1e5d4;
+        --surface: rgba(255, 249, 241, 0.88);
+        --surface-strong: #fffaf3;
+        --text: #211b17;
+        --muted: #72655c;
+        --accent: #b44f2d;
+        --accent-2: #2f4b3d;
+        --line: rgba(33, 27, 23, 0.08);
+        --user: #2f4b3d;
+        --assistant: #fffdf9;
+        --shadow: 0 18px 40px rgba(55, 31, 18, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at top, rgba(180, 79, 45, 0.18), transparent 30%),
+          linear-gradient(180deg, #f7efe4 0%, #f0e3d2 52%, #eadcca 100%);
+      }
+
+      body {
+        padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+      }
+
+      .app {
+        width: min(100%, 520px);
+        margin: 0 auto;
+        min-height: 100vh;
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        background: rgba(255, 250, 244, 0.64);
+        backdrop-filter: blur(16px);
+      }
+
+      .topbar {
+        padding: 18px 18px 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .avatar {
+        width: 46px;
+        height: 46px;
+        border-radius: 16px;
+        object-fit: cover;
+        box-shadow: var(--shadow);
+      }
+
+      .title {
+        flex: 1;
+      }
+
+      .title strong {
+        display: block;
+        font-size: 17px;
+        margin-bottom: 4px;
+      }
+
+      .title span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #42b05e;
+        box-shadow: 0 0 0 6px rgba(66, 176, 94, 0.12);
+      }
+
+      .panel {
+        margin: 0 16px 14px;
+        padding: 14px;
+        border-radius: 22px;
+        background: var(--surface);
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        box-shadow: var(--shadow);
+      }
+
+      .panel h1 {
+        margin: 0 0 12px;
+        font-size: 15px;
+      }
+
+      .config-grid {
+        display: grid;
+        gap: 10px;
+      }
+
+      .field label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .field input,
+      .field textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 13px;
+        font: inherit;
+        color: var(--text);
+        background: var(--surface-strong);
+      }
+
+      .field textarea {
+        min-height: 74px;
+        resize: vertical;
+      }
+
+      .field input:focus,
+      .field textarea:focus {
+        outline: 2px solid rgba(180, 79, 45, 0.18);
+        border-color: rgba(180, 79, 45, 0.28);
+      }
+
+      .tips {
+        margin-top: 10px;
+        font-size: 12px;
+        line-height: 1.65;
+        color: var(--muted);
+      }
+
+      .chat {
+        padding: 0 16px 16px;
+        overflow: auto;
+      }
+
+      .messages {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .message {
+        max-width: 88%;
+        padding: 14px 15px;
+        border-radius: 20px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        word-break: break-word;
+        box-shadow: 0 10px 24px rgba(41, 29, 21, 0.08);
+      }
+
+      .message.assistant {
+        align-self: flex-start;
+        background: var(--assistant);
+        border-bottom-left-radius: 8px;
+      }
+
+      .message.user {
+        align-self: flex-end;
+        background: var(--user);
+        color: #fdfaf5;
+        border-bottom-right-radius: 8px;
+      }
+
+      .composer {
+        position: sticky;
+        bottom: 0;
+        padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+        background: linear-gradient(180deg, rgba(241, 229, 212, 0), rgba(241, 229, 212, 0.94) 28%);
+      }
+
+      .composer-shell {
+        background: var(--surface);
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        border-radius: 24px;
+        padding: 10px;
+        box-shadow: var(--shadow);
+      }
+
+      .composer textarea {
+        width: 100%;
+        min-height: 56px;
+        max-height: 180px;
+        border: 0;
+        background: transparent;
+        resize: none;
+        font: inherit;
+        color: var(--text);
+        padding: 8px 10px;
+      }
+
+      .composer textarea:focus {
+        outline: none;
+      }
+
+      .composer-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-top: 6px;
+      }
+
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      button {
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 18px;
+        font: inherit;
+        color: #fffaf4;
+        background: linear-gradient(135deg, var(--accent), #cf7b55);
+        cursor: pointer;
+      }
+
+      button.secondary {
+        color: var(--text);
+        background: #efe4d4;
+      }
+
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .error {
+        margin: 10px 16px 0;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: rgba(183, 53, 53, 0.1);
+        color: #8e2b2b;
+        font-size: 13px;
+        line-height: 1.6;
+        display: none;
+      }
+
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <img class="avatar" src="./assets/mobile-avatar.png" alt="小马同学头像" />
+        <div class="title">
+          <strong>小马同学</strong>
+          <span>手机聊天入口 / DeepSeek 或 OpenAI 兼容接口</span>
+        </div>
+        <span class="status-dot" title="页面已就绪"></span>
+      </header>
+
+      <section class="panel">
+        <h1>连接设置</h1>
+        <div class="config-grid">
+          <div class="field">
+            <label for="baseUrl">接口地址</label>
+            <input id="baseUrl" type="text" placeholder="例如 https://api.deepseek.com/v1/chat/completions" />
+          </div>
+          <div class="field">
+            <label for="model">模型名</label>
+            <input id="model" type="text" placeholder="例如 deepseek-chat" />
+          </div>
+          <div class="field">
+            <label for="apiKey">API Key</label>
+            <input id="apiKey" type="password" placeholder="输入后会保存在当前浏览器本地" />
+          </div>
+          <div class="field">
+            <label for="systemPrompt">系统提示词</label>
+            <textarea id="systemPrompt" placeholder="例如：你是小马同学，请始终用简体中文回答。"></textarea>
+          </div>
+        </div>
+        <div class="tips">
+          这个页面是纯前端版本，适合你自己手机直接用。缺点是 `API Key` 会保存在当前浏览器本地，不适合公开发给别人。
+        </div>
+      </section>
+
+      <div id="errorBox" class="error"></div>
+
+      <section class="chat">
+        <div id="messages" class="messages">
+          <div class="message assistant">小马同学已经待命。先填好接口地址、模型名和 API Key，然后直接发消息。</div>
+        </div>
+      </section>
+
+      <footer class="composer">
+        <div class="composer-shell">
+          <textarea id="messageInput" placeholder="输入你想说的话"></textarea>
+          <div class="composer-actions">
+            <div class="hint" id="statusText">未发送</div>
+            <div>
+              <button id="clearBtn" class="secondary" type="button">清空</button>
+              <button id="sendBtn" type="button">发送</button>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      const storageKey = "xiaoma-mobile-chat-config-v1";
+      const baseUrlEl = document.getElementById("baseUrl");
+      const modelEl = document.getElementById("model");
+      const apiKeyEl = document.getElementById("apiKey");
+      const systemPromptEl = document.getElementById("systemPrompt");
+      const messageInputEl = document.getElementById("messageInput");
+      const messagesEl = document.getElementById("messages");
+      const sendBtnEl = document.getElementById("sendBtn");
+      const clearBtnEl = document.getElementById("clearBtn");
+      const statusTextEl = document.getElementById("statusText");
+      const errorBoxEl = document.getElementById("errorBox");
+
+      let pending = false;
+      let history = [];
+
+      function loadConfig() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+          baseUrlEl.value = saved.baseUrl || "https://api.deepseek.com/chat/completions";
+          modelEl.value = saved.model || "deepseek-chat";
+          apiKeyEl.value = saved.apiKey || "";
+          systemPromptEl.value = saved.systemPrompt || "你是小马同学，请始终使用简体中文，回答简短直接。";
+        } catch {
+          baseUrlEl.value = "https://api.deepseek.com/chat/completions";
+          modelEl.value = "deepseek-chat";
+          systemPromptEl.value = "你是小马同学，请始终使用简体中文，回答简短直接。";
+        }
+      }
+
+      function saveConfig() {
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            baseUrl: baseUrlEl.value.trim(),
+            model: modelEl.value.trim(),
+            apiKey: apiKeyEl.value.trim(),
+            systemPrompt: systemPromptEl.value.trim(),
+          })
+        );
+      }
+
+      function setError(message) {
+        if (!message) {
+          errorBoxEl.style.display = "none";
+          errorBoxEl.textContent = "";
+          return;
+        }
+        errorBoxEl.style.display = "block";
+        errorBoxEl.textContent = message;
+      }
+
+      function addMessage(role, text) {
+        const div = document.createElement("div");
+        div.className = `message ${role}`;
+        div.textContent = text;
+        messagesEl.appendChild(div);
+        messagesEl.parentElement.scrollTop = messagesEl.parentElement.scrollHeight;
+        return div;
+      }
+
+      async function sendMessage() {
+        if (pending) return;
+
+        const baseUrl = baseUrlEl.value.trim();
+        const model = modelEl.value.trim();
+        const apiKey = apiKeyEl.value.trim();
+        const systemPrompt = systemPromptEl.value.trim();
+        const userText = messageInputEl.value.trim();
+
+        if (!baseUrl || !model || !apiKey) {
+          setError("先填好接口地址、模型名和 API Key。");
+          return;
+        }
+        if (!userText) {
+          setError("消息不能为空。");
+          return;
+        }
+
+        setError("");
+        saveConfig();
+
+        pending = true;
+        sendBtnEl.disabled = true;
+        statusTextEl.textContent = "发送中...";
+        messageInputEl.value = "";
+
+        addMessage("user", userText);
+        history.push({ role: "user", content: userText });
+        const assistantBubble = addMessage("assistant", "正在思考...");
+
+        try {
+          const messages = [];
+          if (systemPrompt) messages.push({ role: "system", content: systemPrompt });
+          messages.push(...history);
+
+          const response = await fetch(baseUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              messages,
+              temperature: 0.7,
+            }),
+          });
+
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(data.error?.message || data.message || `请求失败：${response.status}`);
+          }
+
+          const content =
+            data.choices?.[0]?.message?.content ||
+            data.output_text ||
+            "接口已返回，但没取到文本内容。";
+
+          assistantBubble.textContent = content;
+          history.push({ role: "assistant", content });
+          statusTextEl.textContent = "发送成功";
+        } catch (error) {
+          assistantBubble.textContent = "发送失败。";
+          setError(error.message || "请求失败，请检查接口配置。");
+          statusTextEl.textContent = "发送失败";
+        } finally {
+          pending = false;
+          sendBtnEl.disabled = false;
+        }
+      }
+
+      function clearChat() {
+        history = [];
+        messagesEl.innerHTML =
+          '<div class="message assistant">小马同学已经待命。先填好接口地址、模型名和 API Key，然后直接发消息。</div>';
+        setError("");
+        statusTextEl.textContent = "已清空";
+      }
+
+      [baseUrlEl, modelEl, apiKeyEl, systemPromptEl].forEach((el) => {
+        el.addEventListener("change", saveConfig);
+        el.addEventListener("blur", saveConfig);
+      });
+
+      sendBtnEl.addEventListener("click", sendMessage);
+      clearBtnEl.addEventListener("click", clearChat);
+      messageInputEl.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          sendMessage();
+        }
+      });
+
+      loadConfig();
+    </script>
+  </body>
+</html>
